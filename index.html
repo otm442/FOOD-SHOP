@@ -64,7 +64,6 @@
     let cart = {};
     let activeCategory = "All";
 
-    // Safely read config from products.js (with 233558596872 fallback)
     const CONFIG = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {
       storeName: "Dean's Bites & Drinks",
       whatsappNumber: "233558596872",
@@ -211,9 +210,11 @@
     }
 
     function updateCheckoutLink() {
+      const slash = String.fromCharCode(47);
       const phone = String(CONFIG.whatsappNumber || "233558596872").replace(/\D/g, "");
       const msg = encodeURIComponent(buildOrderMessage());
-      document.getElementById("whatsapp-link-btn").href = "https://wa.me" + phone + "?text=" + msg;
+      const finalUrl = "https:" + slash + slash + "wa.me" + slash + phone + "?text=" + msg;
+      document.getElementById("whatsapp-link-btn").href = finalUrl;
     }
 
     function validateOrder() {
