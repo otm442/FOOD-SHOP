@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Online Food & Drinks Store</title>
+  <title>Dean's Bites & Drinks</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="navbar">
     <div class="container nav-content">
       <div>
-        <h1 id="store-name">My Food Store</h1>
+        <h1 id="store-name">Dean's Bites & Drinks</h1>
         <p id="delivery-note" class="subtitle"></p>
       </div>
       <button id="cart-toggle-btn" class="cart-btn" onclick="toggleCart()">
@@ -20,13 +20,11 @@
   </header>
 
   <main class="container">
-    <!-- Search & Category Filter -->
     <div class="controls">
       <input type="text" id="search-input" placeholder="Search food, snacks, drinks..." oninput="renderMenu()" />
       <div id="category-tabs" class="tabs"></div>
     </div>
 
-    <!-- Product Grid -->
     <div id="menu-grid" class="menu-grid"></div>
   </main>
 
@@ -45,15 +43,18 @@
     <div class="cart-footer">
       <div class="total-row">
         <span>Total:</span>
-        <strong id="cart-total">GH₵ 0.00</strong>
+        <strong id="cart-total">GH₵ 0</strong>
       </div>
 
-      <input type="text" id="customer-name" placeholder="Your Name" required />
-      <input type="text" id="customer-location" placeholder="Hostel / Room No. / Delivery Location" required />
-      <input type="text" id="order-note" placeholder="Extra note (e.g., extra pepper, no onions)" />
+      <input type="text" id="customer-name" placeholder="Your Name" oninput="updateCheckoutLink()" />
+      <input type="text" id="customer-location" placeholder="Hostel / Room No. / Location" oninput="updateCheckoutLink()" />
+      <input type="text" id="order-note" placeholder="Extra note (e.g., extra pepper)" oninput="updateCheckoutLink()" />
 
-      <button class="whatsapp-btn" onclick="checkoutWhatsApp()">
+      <a id="whatsapp-link-btn" class="whatsapp-btn" href="#" target="_blank" rel="noopener" onclick="return validateOrder()" style="text-align:center;text-decoration:none;display:block;">
         Order on WhatsApp
+      </a>
+      <button type="button" onclick="copyOrderText()" style="background:#f3f4f6;color:#1f2937;border:1px solid #d1d5db;padding:10px;border-radius:8px;font-weight:600;cursor:pointer;">
+        📋 Copy Order Summary
       </button>
     </div>
   </aside>
@@ -63,18 +64,24 @@
     let cart = {};
     let activeCategory = "All";
 
-    // Initialize Store Info
-    document.title = STORE_CONFIG.storeName;
-    document.getElementById("store-name").textContent = STORE_CONFIG.storeName;
-    document.getElementById("delivery-note").textContent = STORE_CONFIG.deliveryNote;
+    // Safely read config from products.js (with 233558596872 fallback)
+    const CONFIG = typeof STORE_CONFIG !== "undefined" ? STORE_CONFIG : {
+      storeName: "Dean's Bites & Drinks",
+      whatsappNumber: "233558596872",
+      currency: "GH₵",
+      deliveryNote: "Fast delivery around campus & hostels!"
+    };
 
-    // Build Category Tabs dynamically
+    document.title = CONFIG.storeName;
+    document.getElementById("store-name").textContent = CONFIG.storeName;
+    document.getElementById("delivery-note").textContent = CONFIG.deliveryNote;
+
     function initCategories() {
       const categories = ["All", ...new Set(MENU_ITEMS.map(item => item.category))];
       const tabsEl = document.getElementById("category-tabs");
-      tabsEl.innerHTML = categories.map(cat => `
-        <button class="tab ${cat === activeCategory ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>
-      `).join("");
+      tabsEl.innerHTML = categories.map(cat =>
+        '<button class="tab ' + (cat === activeCategory ? 'active' : '') + '" onclick="setCategory(\'' + cat + '\')">' + cat + '</button>'
+      ).join("");
     }
 
     function setCategory(cat) {
@@ -83,7 +90,6 @@
       renderMenu();
     }
 
-    // Render Menu Cards
     function renderMenu() {
       const query = document.getElementById("search-input").value.toLowerCase();
       const grid = document.getElementById("menu-grid");
@@ -96,37 +102,36 @@
 
       grid.innerHTML = filtered.map(item => {
         const qty = cart[item.id] || 0;
-        return `
-          <div class="card ${!item.inStock ? 'sold-out' : ''}">
-            <div class="img-wrap">
-              <img src="${item.image}" alt="${item.name}" loading="lazy" />
-              ${!item.inStock ? '<span class="badge-sold">Sold Out</span>' : ''}
-            </div>
-            <div class="card-body">
-              <div class="card-top">
-                <h3>${item.name}</h3>
-                <span class="price">${STORE_CONFIG.currency} ${item.price}</span>
-              </div>
-              <p class="desc">${item.description}</p>
-              <div class="card-actions">
-                ${!item.inStock 
-                  ? `<button class="btn-disabled" disabled>Unavailable</button>`
-                  : qty === 0
-                    ? `<button class="btn-add" onclick="updateQty(${item.id}, 1)">+ Add to Order</button>`
-                    : `<div class="qty-control">
-                        <button onclick="updateQty(${item.id}, -1)">−</button>
-                        <span>${qty}</span>
-                        <button onclick="updateQty(${item.id}, 1)">+</button>
-                      </div>`
-                }
-              </div>
-            </div>
-          </div>
-        `;
+        let actionHtml = "";
+        if (!item.inStock) {
+          actionHtml = '<button class="btn-disabled" disabled>Unavailable</button>';
+        } else if (qty === 0) {
+          actionHtml = '<button class="btn-add" onclick="updateQty(' + item.id + ', 1)">+ Add to Order</button>';
+        } else {
+          actionHtml = '<div class="qty-control">' +
+            '<button onclick="updateQty(' + item.id + ', -1)">−</button>' +
+            '<span>' + qty + '</span>' +
+            '<button onclick="updateQty(' + item.id + ', 1)">+</button>' +
+          '</div>';
+        }
+
+        return '<div class="card ' + (!item.inStock ? 'sold-out' : '') + '">' +
+          '<div class="img-wrap">' +
+            '<img src="' + item.image + '" alt="' + item.name + '" loading="lazy" />' +
+            (!item.inStock ? '<span class="badge-sold">Sold Out</span>' : '') +
+          '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-top">' +
+              '<h3>' + item.name + '</h3>' +
+              '<span class="price">' + CONFIG.currency + ' ' + item.price + '</span>' +
+            '</div>' +
+            '<p class="desc">' + item.description + '</p>' +
+            '<div class="card-actions">' + actionHtml + '</div>' +
+          '</div>' +
+        '</div>';
       }).join("");
     }
 
-    // Update Cart Quantities
     function updateQty(id, change) {
       const current = cart[id] || 0;
       const next = current + change;
@@ -146,9 +151,10 @@
       let totalPrice = 0;
 
       if (ids.length === 0) {
-        cartItemsEl.innerHTML = `<p class="empty-msg">Your cart is empty.</p>`;
+        cartItemsEl.innerHTML = '<p class="empty-msg">Your cart is empty.</p>';
         document.getElementById("cart-count").textContent = "0";
-        document.getElementById("cart-total").textContent = `${STORE_CONFIG.currency} 0`;
+        document.getElementById("cart-total").textContent = CONFIG.currency + " 0";
+        updateCheckoutLink();
         return;
       }
 
@@ -159,50 +165,33 @@
         totalCount += qty;
         totalPrice += subtotal;
 
-        return `
-          <div class="cart-item">
-            <div>
-              <strong>${item.name}</strong>
-              <div class="muted">${STORE_CONFIG.currency} ${item.price} × ${qty} = ${STORE_CONFIG.currency} ${subtotal}</div>
-            </div>
-            <div class="qty-control small">
-              <button onclick="updateQty(${id}, -1)">−</button>
-              <span>${qty}</span>
-              <button onclick="updateQty(${id}, 1)">+</button>
-            </div>
-          </div>
-        `;
+        return '<div class="cart-item">' +
+          '<div>' +
+            '<strong>' + item.name + '</strong>' +
+            '<div class="muted">' + CONFIG.currency + ' ' + item.price + ' × ' + qty + ' = ' + CONFIG.currency + ' ' + subtotal + '</div>' +
+          '</div>' +
+          '<div class="qty-control small">' +
+            '<button onclick="updateQty(' + id + ', -1)">−</button>' +
+            '<span>' + qty + '</span>' +
+            '<button onclick="updateQty(' + id + ', 1)">+</button>' +
+          '</div>' +
+        '</div>';
       }).join("");
 
       document.getElementById("cart-count").textContent = totalCount;
-      document.getElementById("cart-total").textContent = `${STORE_CONFIG.currency} ${totalPrice}`;
+      document.getElementById("cart-total").textContent = CONFIG.currency + " " + totalPrice;
+      updateCheckoutLink();
     }
 
-    function toggleCart() {
-      document.getElementById("cart-drawer").classList.toggle("hidden");
-      document.getElementById("cart-overlay").classList.toggle("hidden");
-    }
-
-    // Send Order to WhatsApp (Works on Phone & Laptop)
-    function checkoutWhatsApp() {
+    function buildOrderMessage() {
       const ids = Object.keys(cart).map(Number);
-      if (ids.length === 0) {
-        alert("Please add at least one item to your cart first!");
-        return;
-      }
-
-      const name = document.getElementById("customer-name").value.trim();
-      const location = document.getElementById("customer-location").value.trim();
+      const name = document.getElementById("customer-name").value.trim() || "Customer";
+      const location = document.getElementById("customer-location").value.trim() || "Not specified";
       const note = document.getElementById("order-note").value.trim();
-
-      if (!name || !location) {
-        alert("Please enter your Name and Delivery Location.");
-        return;
-      }
 
       let total = 0;
       let lines = [
-        "*NEW ORDER — " + STORE_CONFIG.storeName + "*",
+        "*NEW ORDER — " + CONFIG.storeName + "*",
         "👤 *Name:* " + name,
         "📍 *Location:* " + location
       ];
@@ -214,16 +203,45 @@
         const qty = cart[id];
         const sub = item.price * qty;
         total += sub;
-        lines.push("• " + qty + "x " + item.name + " (" + STORE_CONFIG.currency + " " + sub + ")");
+        lines.push("• " + qty + "x " + item.name + " (" + CONFIG.currency + " " + sub + ")");
       });
 
-      lines.push("\n💰 *TOTAL: " + STORE_CONFIG.currency + " " + total + "*");
+      lines.push("\n💰 *TOTAL: " + CONFIG.currency + " " + total + "*");
+      return lines.join("\n");
+    }
 
-      const phone = String(STORE_CONFIG.whatsappNumber || "233596619841").replace(/\D/g, "");
-      const message = encodeURIComponent(lines.join("\n"));
-      const url = "https://wa.me/+233596619841"+ "&text=" + message;
+    function updateCheckoutLink() {
+      const phone = String(CONFIG.whatsappNumber || "233558596872").replace(/\D/g, "");
+      const msg = encodeURIComponent(buildOrderMessage());
+      document.getElementById("whatsapp-link-btn").href = "https://wa.me" + phone + "?text=" + msg;
+    }
 
-      window.location.href = url;
+    function validateOrder() {
+      const ids = Object.keys(cart).map(Number);
+      if (ids.length === 0) {
+        alert("Please add at least one item to your cart first!");
+        return false;
+      }
+      const name = document.getElementById("customer-name").value.trim();
+      const location = document.getElementById("customer-location").value.trim();
+      if (!name || !location) {
+        alert("Please enter your Name and Delivery Location.");
+        return false;
+      }
+      updateCheckoutLink();
+      return true;
+    }
+
+    function copyOrderText() {
+      if (!validateOrder()) return;
+      navigator.clipboard.writeText(buildOrderMessage()).then(() => {
+        alert("Order copied! Paste it in WhatsApp to 0558596872.");
+      });
+    }
+
+    function toggleCart() {
+      document.getElementById("cart-drawer").classList.toggle("hidden");
+      document.getElementById("cart-overlay").classList.toggle("hidden");
     }
 
     initCategories();
