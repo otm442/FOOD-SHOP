@@ -4,7 +4,7 @@
 
 const STORE_CONFIG = {
   storeName: "Dean's Bites & Drinks",
-  whatsappNumber: "233500000000", // Replace with your WhatsApp number (include 233, no + sign)
+  whatsappNumber: "233596619841", // Replace with your WhatsApp number (include 233, no + sign)
   currency: "GH₵",
   deliveryNote: "Fast delivery around campus & hostels!"
 };
