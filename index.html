@@ -28,7 +28,6 @@
     <div id="menu-grid" class="menu-grid"></div>
   </main>
 
-  <!-- Slide-out Cart Drawer -->
   <div id="cart-overlay" class="cart-overlay hidden" onclick="toggleCart()"></div>
   <aside id="cart-drawer" class="cart-drawer hidden">
     <div class="cart-header">
@@ -46,13 +45,13 @@
         <strong id="cart-total">GH₵ 0</strong>
       </div>
 
-      <input type="text" id="customer-name" placeholder="Your Name" oninput="updateCheckoutLink()" />
-      <input type="text" id="customer-location" placeholder="Hostel / Room No. / Location" oninput="updateCheckoutLink()" />
-      <input type="text" id="order-note" placeholder="Extra note (e.g., extra pepper)" oninput="updateCheckoutLink()" />
+      <input type="text" id="customer-name" placeholder="Your Name" />
+      <input type="text" id="customer-location" placeholder="Hostel / Room No. / Location" />
+      <input type="text" id="order-note" placeholder="Extra note (e.g., extra pepper)" />
 
-      <a id="whatsapp-link-btn" class="whatsapp-btn" href="#" target="_blank" rel="noopener" onclick="return validateOrder()" style="text-align:center;text-decoration:none;display:block;">
+      <button type="button" class="whatsapp-btn" onclick="sendToWhatsApp()">
         Order on WhatsApp
-      </a>
+      </button>
       <button type="button" onclick="copyOrderText()" style="background:#f3f4f6;color:#1f2937;border:1px solid #d1d5db;padding:10px;border-radius:8px;font-weight:600;cursor:pointer;">
         📋 Copy Order Summary
       </button>
@@ -153,7 +152,6 @@
         cartItemsEl.innerHTML = '<p class="empty-msg">Your cart is empty.</p>';
         document.getElementById("cart-count").textContent = "0";
         document.getElementById("cart-total").textContent = CONFIG.currency + " 0";
-        updateCheckoutLink();
         return;
       }
 
@@ -179,7 +177,6 @@
 
       document.getElementById("cart-count").textContent = totalCount;
       document.getElementById("cart-total").textContent = CONFIG.currency + " " + totalPrice;
-      updateCheckoutLink();
     }
 
     function buildOrderMessage() {
@@ -209,14 +206,6 @@
       return lines.join("\n");
     }
 
-    function updateCheckoutLink() {
-      const slash = String.fromCharCode(47);
-      const phone = String(CONFIG.whatsappNumber || "233558596872").replace(/\D/g, "");
-      const msg = encodeURIComponent(buildOrderMessage());
-      const finalUrl = "https:" + slash + slash + "wa.me" + slash + phone + "?text=" + msg;
-      document.getElementById("whatsapp-link-btn").href = finalUrl;
-    }
-
     function validateOrder() {
       const ids = Object.keys(cart).map(Number);
       if (ids.length === 0) {
@@ -229,8 +218,17 @@
         alert("Please enter your Name and Delivery Location.");
         return false;
       }
-      updateCheckoutLink();
       return true;
+    }
+
+    function sendToWhatsApp() {
+      if (!validateOrder()) return;
+      const phone = String(CONFIG.whatsappNumber || "233558596872").replace(/\D/g, "");
+      const waUrl = new URL("https://whatsapp.com");
+      waUrl.pathname = "send";
+      waUrl.searchParams.set("phone", phone);
+      waUrl.searchParams.set("text", buildOrderMessage());
+      window.location.href = waUrl.toString();
     }
 
     function copyOrderText() {
