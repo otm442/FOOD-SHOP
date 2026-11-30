@@ -183,7 +183,7 @@
       document.getElementById("cart-overlay").classList.toggle("hidden");
     }
 
-    // Send Order to WhatsApp
+    // Send Order to WhatsApp (Works on Phone & Laptop)
     function checkoutWhatsApp() {
       const ids = Object.keys(cart).map(Number);
       if (ids.length === 0) {
@@ -201,23 +201,29 @@
       }
 
       let total = 0;
-      let lines = [`*NEW ORDER — ${STORE_CONFIG.storeName}*`, `👤 *Name:* ${name}`, `📍 *Location:* ${location}`];
-      if (note) lines.push(`📝 *Note:* ${note}`);
-      lines.push(`\n*ITEMS ORDERED:*`);
+      let lines = [
+        "*NEW ORDER — " + STORE_CONFIG.storeName + "*",
+        "👤 *Name:* " + name,
+        "📍 *Location:* " + location
+      ];
+      if (note) lines.push("📝 *Note:* " + note);
+      lines.push("\n*ITEMS ORDERED:*");
 
       ids.forEach(id => {
         const item = MENU_ITEMS.find(i => i.id === id);
         const qty = cart[id];
         const sub = item.price * qty;
         total += sub;
-        lines.push(`• ${qty}x ${item.name} (${STORE_CONFIG.currency} ${sub})`);
+        lines.push("• " + qty + "x " + item.name + " (" + STORE_CONFIG.currency + " " + sub + ")");
       });
 
-      lines.push(`\n💰 *TOTAL: ${STORE_CONFIG.currency} ${total}*`);
+      lines.push("\n💰 *TOTAL: " + STORE_CONFIG.currency + " " + total + "*");
 
+      const phone = String(STORE_CONFIG.whatsappNumber || "233596619841").replace(/\D/g, "");
       const message = encodeURIComponent(lines.join("\n"));
-      const url = `https://wa.me{STORE_CONFIG.whatsappNumber}?text=${message}`;
-      window.open(url, "_blank");
+      const url = "https://whatsapp.com" + phone + "&text=" + message;
+
+      window.location.href = url;
     }
 
     initCategories();
