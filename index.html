@@ -213,7 +213,7 @@
     function updateCheckoutLink() {
       const phone = String(CONFIG.whatsappNumber || "233558596872").replace(/\D/g, "");
       const msg = encodeURIComponent(buildOrderMessage());
-      document.getElementById("whatsapp-link-btn").href = "https://wa.me" + phone + "?text=" + msg;
+      document.getElementById("whatsapp-link-btn").href = "https://wa.me5/" + phone + "?text=" + msg;
     }
 
     function validateOrder() {
