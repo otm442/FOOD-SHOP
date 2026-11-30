@@ -221,7 +221,7 @@
 
       const phone = String(STORE_CONFIG.whatsappNumber || "233596619841").replace(/\D/g, "");
       const message = encodeURIComponent(lines.join("\n"));
-      const url = "https://whatsapp.com" + phone + "&text=" + message;
+      const url = "https://wa.me/" + phone + "&text=" + message;
 
       window.location.href = url;
     }
